@@ -1,0 +1,37 @@
+import pandas as pd
+import re
+
+# Carregar a planilha
+df = pd.read_excel("jojo.xlsx", header=None)
+
+# Função para extrair os campos
+def extrair_campos(linha):
+    if pd.isna(linha):
+        return pd.Series([None]*5)
+
+    texto = str(linha)
+
+    # Matrícula: primeiros 6 dígitos
+    matricula_match = re.match(r'^(\d{6})', texto)
+    matricula = matricula_match.group(1) if matricula_match else None
+
+    # Textos entre aspas (nome, função, escala)
+    aspas = re.findall(r'"(.*?)"', texto)
+    nome = aspas[0] if len(aspas) > 0 else None
+    funcao = aspas[1] if len(aspas) > 1 else None
+    escala = aspas[2] if len(aspas) > 2 else None
+
+    # Última data (formato dd/mm/aaaa)
+    datas = re.findall(r'\d{2}/\d{2}/\d{4}', texto)
+    data_admissao = datas[-1] if datas else None
+
+    return pd.Series([matricula, nome, funcao, escala, data_admissao])
+
+# Aplicar a função a cada linha
+df_extraido = df[0].apply(extrair_campos)
+
+# Nomear as colunas
+df_extraido.columns = ['Matricula', 'Nome', 'Funcao', 'Escala', 'Data_Admissao']
+
+# Exportar para novo Excel
+df_extraido.to_excel("planilha_separada.xlsx", index=False)
